@@ -214,7 +214,7 @@ export const siteConfig: SiteConfig = {
   keywords: ['Apollonia Foundation', 'domestic violence', 'victim advocacy', 'nonprofit'],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
-  social: [],
+  social: [{ label: '', href: '' }],
   // Listed in `pending`: IRS records match this name, but the charity has not
   // published or confirmed its EIN.
   ein: '',
@@ -233,17 +233,7 @@ export const siteConfig: SiteConfig = {
   },
   // Footer-standard fields still awaiting the charity; each renders a visible
   // 'awaiting information' placeholder until it is filled in.
-  pending: [
-    'email',
-    'donationUrl',
-    'volunteerUrl',
-    'ein',
-    'phone',
-    'address',
-    'guidestar',
-    'social',
-    'team',
-  ],
+  pending: ['email', 'donationUrl', 'volunteerUrl', 'ein', 'phone', 'address', 'guidestar', 'team'],
   // parentOrg is intentionally unset: this template is for standalone
   // charities by default. Set it only for a genuine "a project of"
   // fiscal-sponsorship relationship.
