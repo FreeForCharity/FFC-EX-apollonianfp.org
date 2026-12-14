@@ -84,6 +84,13 @@ def fix(html):
     html = re.sub(
         r'<div class="forminator-ui forminator-custom-form[^"]*"[^>]*><br/></div>', "", html
     )
+    # With the form gone, Forminator's scripts still POST to admin-ajax on load
+    # (405 on GitHub Pages): drop them from pages whose form was replaced.
+    if 'data-ffc-replaced="volunteer"' in html:
+        before = html
+        html = re.sub(r'<script[^>]*\bid="forminator-[^"]*"[^>]*>.*?</script>\s*', "", html, flags=re.S)
+        html = re.sub(r"<script[^>]*>(?:(?!</script>).)*?(?:Forminator_Cform|forminator_get_nonce)(?:(?!</script>).)*?</script>\s*", "", html, flags=re.S)
+        total += html != before
     # GiveWP donation form iframe wrapper.
     html, n = replace_elements(html, r'<div class="give-embed-form-wrapper"', "div", "donate")
     total += n
