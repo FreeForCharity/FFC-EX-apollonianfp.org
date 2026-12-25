@@ -14,7 +14,7 @@ const index = () => {
   return (
     <main id="main-content" className="pt-[130px] pb-[54px]">
       <div className="py-[27px] w-[90%] md:w-[80%] mx-auto">
-        <div className="border-t-[5px] border-[#0073e6] pt-[25px]" id="lato-font">
+        <div className="border-t-[5px] border-[#691488] pt-[25px]" id="lato-font">
           <h2 className="text-[30px] leading-[30px] font-[700] text-[#333] mt-[20px] mb-[25px]">
             Security Acknowledgements
           </h2>
@@ -38,7 +38,7 @@ const index = () => {
             If you believe you have found a security vulnerability, please refer to our{' '}
             <Link
               href="/vulnerability-disclosure-policy"
-              className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+              className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
             >
               Vulnerability Disclosure Policy
             </Link>{' '}
