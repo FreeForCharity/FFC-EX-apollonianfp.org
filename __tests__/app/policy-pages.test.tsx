@@ -66,11 +66,12 @@ describe('Policy page rendering', () => {
   )
 
   it('Donation Policy renders heading and EIN', () => {
-    const { container } = render(<DonationPolicyPage />)
-    expect(screen.getByText('Donation Policy')).toBeInTheDocument()
-    // A pending EIN is empty, and the page then prints no bare "EIN:" label.
-    if (isPending('ein')) expect(container.textContent).not.toContain('EIN:')
-    else expect(screen.getByText(new RegExp(siteConfig.ein))).toBeInTheDocument()
+    render(<DonationPolicyPage />)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      `${siteConfig.name} Donation Policy`
+    )
+    // A pending EIN is empty, and an empty RegExp would match every element.
+    if (!isPending('ein')) expect(screen.getByText(new RegExp(siteConfig.ein))).toBeInTheDocument()
   })
 
   // Pins the rendered sentence: this charity's name and EIN, formatted
@@ -79,12 +80,34 @@ describe('Policy page rendering', () => {
   // correctly provisioned pre-501(c)(3) charity does not fail its own CI.
   it('Donation Policy states the EIN in one clean parenthetical', () => {
     const { container } = render(<DonationPolicyPage />)
-    const ein = siteConfig.ein.trim() ? ` (EIN: ${siteConfig.ein})` : ''
+    const einClause = siteConfig.ein.trim() ? ` (EIN: ${siteConfig.ein.trim()})` : ''
     expect(container.textContent).toContain(
       siteConfig.taxStatusLabel.trim()
-        ? `${siteConfig.name} is a qualified 501(c)(3) nonprofit organization${ein}.`
-        : `tax-deductibility of donations to ${siteConfig.name}${ein}.`
+        ? `${siteConfig.name} is a qualified 501(c)(3) nonprofit organization${einClause}.`
+        : `${siteConfig.name}${einClause} has not yet received IRS recognition`
     )
+  })
+
+  // A pending EIN is empty (see siteConfig.pending): the sentence must drop
+  // the parenthetical rather than render an empty "(EIN: )".
+  it('Donation Policy leaves out an empty EIN', () => {
+    const original = { ein: siteConfig.ein, taxStatusLabel: siteConfig.taxStatusLabel }
+    try {
+      siteConfig.ein = ''
+      for (const taxStatusLabel of ['a US 501c3 Non Profit', '']) {
+        siteConfig.taxStatusLabel = taxStatusLabel
+        const { container, unmount } = render(<DonationPolicyPage />)
+        expect(container.textContent).not.toContain('EIN:')
+        expect(container.textContent).toContain(
+          taxStatusLabel
+            ? `${siteConfig.name} is a qualified 501(c)(3) nonprofit organization.`
+            : `${siteConfig.name} has not yet received IRS recognition`
+        )
+        unmount()
+      }
+    } finally {
+      Object.assign(siteConfig, original)
+    }
   })
 
   // The tax-deductibility sentence is a legal claim: a pre-501(c)(3)
@@ -96,8 +119,7 @@ describe('Policy page rendering', () => {
       const { container, unmount } = render(<DonationPolicyPage />)
       expect(container.textContent).not.toContain('qualified 501(c)(3)')
       expect(container.textContent).not.toContain('Donations are tax-deductible')
-      // No claim either way: '' also covers a status not yet confirmed.
-      expect(container.textContent).toContain('makes no claim about the tax-deductibility')
+      expect(container.textContent).toContain('may not be tax-deductible')
       unmount()
       siteConfig.taxStatusLabel = 'a US 501c3 Non Profit'
       const { container: recognized } = render(<DonationPolicyPage />)
@@ -131,21 +153,70 @@ describe('Policy page rendering', () => {
 
   it('Donation Policy contains expected sections', () => {
     render(<DonationPolicyPage />)
-    expect(screen.getByText('Tax Deductibility')).toBeInTheDocument()
-    expect(screen.getByText('Use of Donations')).toBeInTheDocument()
-    expect(screen.getByText('Refund Policy')).toBeInTheDocument()
+    // The one donation policy must cover deductibility, receipts and refunds,
+    // plus the gift-acceptance terms folded in from the retired FFC policy.
+    for (const heading of [
+      'Tax Deductibility',
+      'Use of Donations',
+      'Gifts We Accept',
+      'Receipts and Acknowledgment',
+      'Refunds',
+      'Donor Recognition',
+      'Donor Privacy',
+      'Contact Us',
+    ]) {
+      expect(screen.getByRole('heading', { level: 2, name: heading })).toBeInTheDocument()
+    }
+  })
+
+  it('Donation Policy promises a tax receipt only with a tax status', () => {
+    const original = siteConfig.taxStatusLabel
+    try {
+      siteConfig.taxStatusLabel = ''
+      const { container, unmount } = render(<DonationPolicyPage />)
+      expect(container.textContent).not.toMatch(/for tax purposes/)
+      unmount()
+      siteConfig.taxStatusLabel = 'a US 501c3 Non Profit'
+      const { container: recognized } = render(<DonationPolicyPage />)
+      expect(recognized.textContent).toMatch(/receipt for tax purposes/)
+    } finally {
+      siteConfig.taxStatusLabel = original
+    }
+  })
+
+  it("Donation Policy publishes this organization's public city and state", () => {
+    const original = siteConfig.addresses
+    try {
+      siteConfig.addresses = [{ label: 'Main Address', lines: ['Springfield, IL'], mapUrl: '' }]
+      const { container } = render(<DonationPolicyPage />)
+      expect(container.textContent).toContain('Main Address: Springfield, IL')
+    } finally {
+      siteConfig.addresses = original
+    }
   })
 
   it('Donation Policy has a contact email link', () => {
     const { container } = render(<DonationPolicyPage />)
+    // A pending email is empty: the placeholder shows, and no empty mailto: link.
+    // The email appears twice: in the Refunds section and in Contact Us.
     if (isPending('email')) {
-      // A pending email shows the placeholder, never an empty mailto: link.
-      expect(screen.getByText(PENDING_TEXT, { exact: false }).closest('a')).toBeNull()
+      for (const note of screen.getAllByText(PENDING_TEXT)) expect(note.closest('a')).toBeNull()
       expect(container.querySelector('a[href^="mailto:"]')).toBeNull()
       return
     }
-    const emailLink = screen.getByText(siteConfig.contactEmail)
-    expect(emailLink.closest('a')).toHaveAttribute('href', `mailto:${siteConfig.contactEmail}`)
+    const emailLinks = screen.getAllByText(siteConfig.contactEmail)
+    expect(emailLinks.length).toBeGreaterThan(0)
+    for (const link of emailLinks) {
+      expect(link.closest('a')).toHaveAttribute('href', `mailto:${siteConfig.contactEmail}`)
+    }
+  })
+
+  it('Donation Policy leaves refunds to the charity’s discretion, with no fixed review window', () => {
+    const { container } = render(<DonationPolicyPage />)
+    const text = container.textContent ?? ''
+    expect(text).toContain('Donations are generally non-refundable.')
+    expect(text).toContain(`may be granted at the discretion of ${siteConfig.name}`)
+    expect(text).not.toMatch(/within 30 days/)
   })
 
   it('Security Acknowledgements renders heading', () => {

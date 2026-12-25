@@ -73,13 +73,8 @@ export default function NotFound() {
               >
                 Vulnerability Disclosure Policy
               </Link>{' '}
-              contact route
-              {siteConfig.contactEmail ? (
-                <>
-                  , or email{' '}
-                  <ContactEmail className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all" />
-                </>
-              ) : null}
+              contact route, or email{' '}
+              <ContactEmail className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all" />
               .
             </p>
           </div>

@@ -7,10 +7,9 @@
  * board) and site managers (volunteers) at the AI setup and training on
  * ffcadmin.org. Part of the FFC footer standard since 2026-12-13.
  *
- * The repository comes from `siteConfig.repository` when a fork sets it, and
- * otherwise from the build: GitHub Actions sets GITHUB_REPOSITORY, which
- * next.config.ts passes through as NEXT_PUBLIC_GITHUB_REPOSITORY. A local
- * build with neither renders no link rather than a wrong one.
+ * The repository comes from the build: GitHub Actions sets GITHUB_REPOSITORY,
+ * which next.config.ts passes through as NEXT_PUBLIC_GITHUB_REPOSITORY. A
+ * local build without it renders no link rather than a wrong one.
  */
 
 export const MANAGE_THIS_SITE_ANCHOR = 'manage-this-site'

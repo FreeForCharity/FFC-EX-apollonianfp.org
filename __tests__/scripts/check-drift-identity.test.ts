@@ -13,10 +13,12 @@ import { tmpdir } from 'node:os'
  * the control that proves the dormancy is real rather than the scan being
  * broken.
  *
- * Cases that assert on the header assert against the SHIPPED component text,
- * mutated in place with its anchor checked first, rather than against a
- * hand-written copy: a fixture that merely resembles the component would keep
- * passing after the component changed.
+ * Cases that assert on the header, the footer or siteConfig's own prose assert
+ * against the SHIPPED text, mutated in place with its anchor checked first,
+ * rather than against a hand-written copy: a fixture that merely resembles the
+ * component would keep passing after the component changed. The remaining
+ * footer cases are hand-written on purpose — they pin the per-line allowance
+ * rather than the component.
  */
 
 const REBRANDED = 'Sample Charity Trust'
@@ -68,9 +70,99 @@ function identityFindings(dir: string): string[] {
     .filter((line) => line.includes('still references'))
 }
 
+/** Warnings about the retired second donation policy, one string per line. */
+function retiredPolicyWarnings(dir: string): string[] {
+  const result = spawnSync('node', ['scripts/check-drift.mjs'], { cwd: dir, encoding: 'utf8' })
+  const output = `${result.stdout ?? ''}${result.stderr ?? ''}`
+  return output
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line.includes('the retired'))
+}
+
 /** The shipped header component, so cases test the real thing. */
 function shippedHeader(): string {
   return readFileSync(join(process.cwd(), 'src/components/header/index.tsx'), 'utf8')
+}
+
+/**
+ * The shipped footer component. Every other footer case below writes a
+ * hand-rolled fixture, which is why FFC-Cloudflare-Automation#1431's
+ * provisioning matrix — not this suite — was what caught a freeforcharity.org
+ * reference added to the real component in #172.
+ */
+function shippedFooter(): string {
+  return readFileSync(join(process.cwd(), 'src/components/footer/index.tsx'), 'utf8')
+}
+
+/**
+ * The first QUOTED `name:` value in a siteConfig source, or null.
+ *
+ * Mirrors siteNameFromConfig() in scripts/check-drift.mjs, which is the reader
+ * the gate under test uses: the type declaration's `name: string` is unquoted
+ * so it never matches, and a whole quoted string is read (escapes included) so
+ * a name containing the other quote character is not cut short.
+ */
+function siteNameOf(source: string): string | null {
+  const m = source.match(/\bname:\s*(?:'((?:\\.|[^'\\\n])*)'|"((?:\\.|[^"\\\n])*)")/)
+  if (!m) return null
+  return (m[1] ?? m[2]).replace(/\\(.)/g, '$1')
+}
+
+/**
+ * The shipped siteConfig with siteConfig.name set to `REBRANDED`, whatever it
+ * is now, so the gate under test is active and reports a name this file chose.
+ *
+ * Substituting the literal `name: 'Free For Charity',` is NOT equivalent, and
+ * the difference appears only on a site that has already been provisioned.
+ * There siteConfig.name is already the charity's, so the first literal match is
+ * `supportedBy.name` -- the permanent attribution, which keeps the template
+ * org's name forever -- and the substitution renames that instead, leaving the
+ * site name untouched. mutate()'s anchor assertion does not catch it: the
+ * anchor IS present, just not where the caller means it. That case is reached
+ * in practice rather than hypothetically, because the hub's 748 provisioning
+ * matrix runs `pnpm test` against each provisioned site.
+ */
+function shippedConfigRebranded(): string {
+  const source = readFileSync(join(process.cwd(), 'src/lib/site.config.ts'), 'utf8')
+  const current = siteNameOf(source)
+  expect(current).not.toBeNull()
+  const renamed = source.replace(
+    /\bname:\s*(?:'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*")/,
+    `name: '${REBRANDED}'`
+  )
+  // Asserted on the PARSED name, not on "the text changed": a substitution that
+  // landed on the wrong `name:` also changes the text.
+  expect(siteNameOf(renamed)).toEqual(REBRANDED)
+  return renamed
+}
+
+/**
+ * A line carrying nothing but a comment. Provisioning rewrites siteConfig
+ * VALUES and never prose, so FFC identity in a comment reaches every child
+ * site verbatim — whereas a finding on a data line is one the provisioner has
+ * already replaced by the time a real site is built.
+ */
+function isCommentLine(line: string): boolean {
+  const trimmed = line.trim()
+  return (
+    trimmed.startsWith('*') ||
+    trimmed.startsWith('//') ||
+    trimmed.startsWith('/*') ||
+    trimmed.startsWith('{/*')
+  )
+}
+
+/** Identity findings that land on a comment line of one of `sources`. */
+function commentFindings(dir: string, sources: Record<string, string>): string[] {
+  const lines = Object.fromEntries(
+    Object.entries(sources).map(([rel, body]) => [rel, body.split('\n')])
+  )
+  return identityFindings(dir).filter((finding) => {
+    const match = /(src\/[^\s:]+):(\d+)/.exec(finding)
+    if (!match) return false
+    return isCommentLine(lines[match[1]]?.[Number(match[2]) - 1] ?? '')
+  })
 }
 
 /**
@@ -117,14 +209,57 @@ describe('check-drift FFC identity scan', () => {
     expect(identityFindings(dir)).toEqual([])
   })
 
+  it('does not flag the shipped footer after a rebrand', () => {
+    // The footer's own FFC references are the allowlisted ones (the platform
+    // credit, the attribution href, the donation-policy label), so the real
+    // component has to survive a rebrand with nothing reported. Asserted
+    // against the shipped text because a hand-written footer stops tracking
+    // the component the moment someone edits it — which is exactly how #172's
+    // `as on freeforcharity.org` seal comment reached a provisioned site.
+    const dir = make(configSource(REBRANDED), {
+      'src/components/footer/index.tsx': shippedFooter(),
+    })
+    expect(identityFindings(dir)).toEqual([])
+  })
+
+  it('names FFC in no comment of the shipped config or footer', () => {
+    // Provisioning rewrites values, never prose: an FFC reference in a comment
+    // is inherited verbatim by every child site and fails its drift check
+    // there, with nothing the provisioner can do about it. Data-line findings
+    // are filtered out because the provisioner does replace those.
+    const config = shippedConfigRebranded()
+    const footer = shippedFooter()
+    const dir = make(config, { 'src/components/footer/index.tsx': footer })
+    expect(
+      commentFindings(dir, {
+        'src/lib/site.config.ts': config,
+        'src/components/footer/index.tsx': footer,
+      })
+    ).toEqual([])
+  })
+
+  it('flags an FFC reference re-introduced into a shipped comment', () => {
+    // The discriminator for the case above: without it, a filter that matched
+    // no finding at all would look identical to clean prose.
+    const config = mutate(
+      shippedConfigRebranded(),
+      '   * organization id, so the seal always shows the current year',
+      '   * organization id (the same widget freeforcharity.org renders), so the seal shows the year'
+    )
+    const findings = commentFindings(make(config), { 'src/lib/site.config.ts': config })
+    expect(findings).toHaveLength(1)
+    expect(findings[0]).toContain('a freeforcharity.org URL')
+    expect(findings[0]).toContain(REBRANDED)
+  })
+
   it('flags the shipped header if the hard-coded alt text is re-introduced', () => {
     // AC4 of #1392: the scan is only worth having if it discriminates. Derived
     // from the shipped text rather than written by hand.
     const dir = make(configSource(REBRANDED), {
       'src/components/header/index.tsx': mutate(
         shippedHeader(),
-        '{siteConfig.name}',
-        'Free For Charity'
+        'alt={siteConfig.name}',
+        'alt="Free For Charity"'
       ),
     })
     const findings = identityFindings(dir)
@@ -140,8 +275,8 @@ describe('check-drift FFC identity scan', () => {
     const dir = make(configSource(REBRANDED), {
       'src/components/header/index.tsx': mutate(
         shippedHeader(),
-        '{siteConfig.name}',
-        '<img src="https://freeforcharity.org/wp-content/uploads/2024/04/Screenshot_145.png" alt={siteConfig.name} />'
+        "assetPath('/Images/logo.webp')",
+        "'https://freeforcharity.org/wp-content/uploads/2024/04/Screenshot_145.png'"
       ),
     })
     const findings = identityFindings(dir)
@@ -164,7 +299,10 @@ describe('check-drift FFC identity scan', () => {
     expect(findings.join('\n')).toContain(expected)
   })
 
-  it('allows the footer platform credit and the FFC donation-policy label', () => {
+  // The retired FFC donation-policy label is TRANSITIONAL: tolerated (and
+  // warned about, see below) so an existing site keeps a green CI until the
+  // fleet rollout removes it.
+  it('allows the footer platform credit and the retired FFC donation-policy label', () => {
     const dir = make(configSource(REBRANDED), {
       'src/components/footer/index.tsx': [
         'export const a = (',
@@ -191,18 +329,42 @@ describe('check-drift FFC identity scan', () => {
     expect(findings[0]).toContain('src/components/footer/index.tsx')
   })
 
-  it("exempts FFC's own donation-policy page but not the charity's", () => {
+  it("tolerates the retired FFC donation-policy page during rollout, but not the charity's", () => {
     const ffcPolicy = 'export default function P() { return <p>Free For Charity</p> }\n'
-    const exempt = make(configSource(REBRANDED), {
+    const legacy = make(configSource(REBRANDED), {
       'src/app/free-for-charity-donation-policy/page.tsx': ffcPolicy,
     })
-    expect(identityFindings(exempt)).toEqual([])
+    expect(identityFindings(legacy)).toEqual([])
+    // ...and says so, as a warning rather than an error.
+    expect(retiredPolicyWarnings(legacy).join('\n')).toContain(
+      'src/app/free-for-charity-donation-policy/page.tsx is the retired'
+    )
 
-    // Same body, the charity's own route: exempted by exact path only.
+    // Same body, the charity's own route: tolerated by exact path only.
     const ownRoute = make(configSource(REBRANDED), {
       'src/app/donation-policy/page.tsx': ffcPolicy,
     })
     expect(identityFindings(ownRoute)).toHaveLength(1)
+  })
+
+  it('warns about every link to the retired page, on the template too', () => {
+    const dir = make(configSource('Free For Charity'), {
+      'src/components/footer/index.tsx': [
+        "export const links = [{ href: '/donation-policy' },",
+        "  { href: '/free-for-charity-donation-policy' }]",
+        '',
+      ].join('\n'),
+    })
+    expect(retiredPolicyWarnings(dir)).toEqual([
+      expect.stringContaining('src/components/footer/index.tsx:2 links the retired'),
+    ])
+  })
+
+  it('is silent on a site that links only its own /donation-policy', () => {
+    const dir = make(configSource(REBRANDED), {
+      'src/components/footer/index.tsx': "export const href = '/donation-policy'\n",
+    })
+    expect(retiredPolicyWarnings(dir)).toEqual([])
   })
 
   it('allows the supportedBy attribution but nothing else in site.config.ts', () => {

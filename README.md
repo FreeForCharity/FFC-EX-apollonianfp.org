@@ -1,6 +1,7 @@
-# FFC Footer-Only Template
+# Apollonia Foundation website
 
-A focused Next.js template that gives nonprofit websites a professional footer, legal policy pages, cookie compliance, analytics tracking, and team display -- all the backend formality a charity site needs.
+The website of Apollonia Foundation, a nonprofit in Marietta, Georgia, that raises awareness of
+domestic violence and supports victims and their dependents. Free For Charity provides it.
 
 ## Manage this site
 
@@ -43,34 +44,25 @@ The help section of [Edit your charity's website](https://ffcadmin.org/site-owne
 including by text message. Please don't post personal details in GitHub issues; this repository
 is public.
 
-## Why This Template Exists
+## About this site
 
-Many nonprofits already have a website design but lack the legal, compliance, and infrastructure pieces that a professional web presence requires. This template provides exactly those pieces so charities can adopt them without building from scratch:
-
-- **Legal compliance** -- 7 policy pages (privacy, cookies, terms, donation, vulnerability disclosure, security acknowledgements)
-- **Cookie consent** -- GDPR-compliant banner with granular opt-in/opt-out controls
-- **Analytics infrastructure** -- Google Tag Manager integration with consent-aware data layer events
-- **Professional footer** -- Contact info, social media links, policy links, GuideStar badge, Google Maps, branding
-- **Team section** -- Showcase your team with data-driven member cards
-- **SEO infrastructure** -- Sitemap, robots.txt, Open Graph, Twitter Cards, structured metadata
-- **Static export** -- Deploys to GitHub Pages with zero server costs
-
-## Where This Template Fits in the FFC Journey
-
-This template is for charities that **already have a designed website** and need the validation and formality of the FFC standard added to it. In the gated [FFC charity onboarding journey](https://freeforcharity.org/charity-onboarding-journey/), every site -- whether built from scratch or already designed -- must be validated live on its **free GitHub Pages address** (no custom domain); after validation, FFC registers a new free .org domain -- or transfers the domain the charity already owns -- into Cloudflare and points it at the validated site, which in turn unlocks email setup.
-
-Adopting this footer and compliance layer (footer, 7 policy pages, GDPR cookie consent, GTM analytics, team section, SEO) is what makes an already-designed site pass that FFC validation gate.
-
-- **Already have a designed website?** Start here -- this template layers the FFC standard onto your existing design.
-- **No website yet?** Use the sibling [FFC Single Page Template](https://github.com/FreeForCharity/FFC-IN-FFC_Single_Page_Template) instead, where an FFC volunteer builds a complete single-page site from your content.
-
-Both paths converge on the same validation gate that unlocks the domain step.
+- Built on the [FFC Footer-Only Template](https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template).
+- The words, services and logo come from the charity's earlier WordPress site. That site was never
+  finished, so its sample text, sample events, sample contact details and test donation form were
+  left out.
+- The full copy of the WordPress site is in this repository's history, at commit
+  `f23feb33df35ea2543a90f80b0ba89c5d88a667a`. To look at it, run
+  `git show f23feb3:public/index.html` or check that commit out.
+- Name, contact details and the "awaiting information" list: `src/lib/site.config.ts`. Services:
+  `src/data/services.ts`. Hotlines: `src/data/help-lines.ts`.
+- The site uses no analytics and sets no cookies. See `src/lib/analytics.config.ts` before changing
+  that.
 
 ## Quick Start
 
 ```bash
-git clone https://github.com/FreeForCharity/FFC-IN-Footer_Only_Template.git
-cd FFC-IN-Footer_Only_Template
+git clone https://github.com/FreeForCharity/FFC-EX-apollonianfp.org.git
+cd FFC-EX-apollonianfp.org
 pnpm install
 pnpm run dev
 ```

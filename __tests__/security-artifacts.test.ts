@@ -58,9 +58,9 @@ describe('deployable security artifacts', () => {
     const wellKnownPayload = payload(wellKnown)
 
     expect(payload(rootCopy)).toBe(wellKnownPayload)
-    // While the charity's email is pending there is no address to publish, and
-    // never another organization's: the Contact line is added with the email.
-    if (isPending('email')) expect(wellKnownPayload).not.toContain('Contact:')
+    // A pending email is empty: security.txt then carries no Contact line
+    // rather than another organization's address.
+    if (isPending('email')) expect(wellKnownPayload).not.toMatch(/^Contact:/m)
     else expect(wellKnownPayload).toContain(`Contact: mailto:${siteConfig.contactEmail}`)
     expect(wellKnownPayload).toContain('Preferred-Languages: en')
     // One deploy serves one origin+prefix. deploy.yml derives the base path

@@ -18,9 +18,6 @@ const eslintConfig = [
   ...compat.extends('plugin:prettier/recommended'),
   {
     ignores: [
-      // Static WordPress clone assets (not source), added by workflow 706.
-      'public/**',
-      'scripts/ffc-wrap-policy-pages.mjs',
       'node_modules/**',
       '.next/**',
       'out/**',
@@ -42,8 +39,8 @@ const eslintConfig = [
     // introduced stricter rules that flag existing patterns in multiple components.
     // Temporarily downgraded to 'warn' to unblock the upgrade while we refactor.
     // Affected: cookie-consent, FAQs, Accordian components, and others.
-    // Scoped to the files the react-hooks plugin is registered for, so a
-    // plain .cjs script (scripts/classify-donation-response.cjs) still lints.
+    // Scoped to JS/TS sources so a .cjs script (where the react-hooks plugin
+    // is not registered) does not fail with "could not find plugin".
     files: ['**/*.{js,jsx,mjs,ts,tsx,mts,cts}'],
     rules: {
       'react-hooks/set-state-in-effect': 'warn',

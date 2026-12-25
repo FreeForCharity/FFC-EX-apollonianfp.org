@@ -31,7 +31,6 @@ const allPages = [
   { path: 'cookie-policy', name: 'Cookie Policy' },
   { path: 'terms-of-service', name: 'Terms of Service' },
   { path: 'donation-policy', name: 'Donation Policy' },
-  { path: 'free-for-charity-donation-policy', name: 'FFC Donation Policy' },
   { path: 'security-acknowledgements', name: 'Security Acknowledgements' },
   { path: 'vulnerability-disclosure-policy', name: 'Vulnerability Disclosure Policy' },
 ]
@@ -42,10 +41,9 @@ const allPages = [
  * "/privacy-policy" and "/privacy-policy/" (local dev with trailingSlash).
  */
 const footerPolicyLinks = [
-  { name: 'Free For Charity Donation Policy', pathSuffix: '/free-for-charity-donation-policy' },
-  // The charity's own donation policy. Matched with exact names below so this
-  // does not also match "Free For Charity Donation Policy".
-  { name: 'Donation Policy', pathSuffix: '/donation-policy' },
+  // The site's ONE donation policy (the separate FFC donation policy was
+  // retired from the footer standard).
+  { name: `${testConfig.site.name} Donation Policy`, pathSuffix: '/donation-policy' },
   { name: `${testConfig.site.name} Privacy Policy`, pathSuffix: '/privacy-policy' },
   { name: `${testConfig.site.name} Cookie Policy`, pathSuffix: '/cookie-policy' },
   { name: `${testConfig.site.name} Terms of Service`, pathSuffix: '/terms-of-service' },
@@ -95,8 +93,6 @@ test.describe('Post-deploy smoke tests', () => {
     const footer = page.locator('footer')
 
     for (const { name, pathSuffix } of footerPolicyLinks) {
-      // exact: true — "Donation Policy" is a substring of "Free For Charity
-      // Donation Policy", so substring matching would hit both links.
       const link = footer.getByRole('link', { name, exact: true })
       await expect(link, `Policy link "${name}" should be visible`).toBeVisible()
 
@@ -131,6 +127,7 @@ test.describe('Post-deploy smoke tests', () => {
   })
 
   test('cookie consent banner appears and can be dismissed', async ({ page, context }) => {
+    test.skip(!testConfig.googleTagManager.configured, 'This site sets no cookies')
     await context.clearCookies()
     await page.goto('./')
     await page.evaluate(() => localStorage.clear())
@@ -160,6 +157,12 @@ test.describe('Post-deploy smoke tests', () => {
   })
 
   test('GTM loads and dataLayer is available', async ({ page }) => {
+    // GTM_ID is empty until the charity's own container is provisioned, and the
+    // site then correctly renders no tag: there is nothing to wait for.
+    test.skip(
+      !testConfig.googleTagManager.configured,
+      'GTM_ID is empty: no container provisioned for this site yet'
+    )
     await page.goto('./')
 
     // Wait for lazy-loaded GTM script (strategy="lazyOnload")
@@ -182,8 +185,11 @@ test.describe('Post-deploy smoke tests', () => {
     })
     expect(hasDataLayer).toBe(true)
 
-    // Verify GTM noscript fallback exists in HTML
+    // The GTM noscript fallback must NOT exist: with JavaScript disabled the
+    // consent bootstrap never runs and the banner never renders, so that
+    // iframe was the one Google request no visitor could refuse. Inverted
+    // when it was deleted; see tests/google-tag-manager.spec.ts.
     const pageContent = await page.content()
-    expect(pageContent).toContain('googletagmanager.com/ns.html')
+    expect(pageContent).not.toContain('googletagmanager.com/ns.html')
   })
 })
