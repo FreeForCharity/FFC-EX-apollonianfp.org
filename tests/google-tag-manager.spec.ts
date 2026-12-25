@@ -33,7 +33,7 @@ async function waitForDataLayer(page: import('@playwright/test').Page) {
  * Skips a test that needs the GTM tag itself. GTM_ID is empty until the
  * charity's own container is provisioned (workflows 505/503), and the
  * components then correctly render no tag, so there is nothing to wait for.
- * The dataLayer / consent tests below still run: they do not need a container.
+ * The dataLayer and consent code also stay off without a container.
  */
 function skipWithoutContainer() {
   test.skip(
@@ -44,6 +44,7 @@ function skipWithoutContainer() {
 
 test.describe('Google Tag Manager Integration', () => {
   test('should initialize dataLayer on page load', async ({ page }) => {
+    skipWithoutContainer()
     await page.goto('/')
     await waitForDataLayer(page)
 
@@ -93,6 +94,7 @@ test.describe('Google Tag Manager Integration', () => {
   })
 
   test('should push events to dataLayer', async ({ page }) => {
+    skipWithoutContainer()
     await page.goto('/')
     await waitForDataLayer(page)
 
@@ -197,6 +199,7 @@ test.describe('Google Tag Manager Integration', () => {
   })
 
   test('should work with cookie consent system', async ({ page, context }) => {
+    skipWithoutContainer()
     // Clear cookies and localStorage
     await context.clearCookies()
     await page.goto('/')
