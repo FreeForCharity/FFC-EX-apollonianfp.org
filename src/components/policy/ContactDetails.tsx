@@ -50,7 +50,7 @@ export default function ContactDetails({ heading }: { heading?: string }) {
             a GitHub Pages project-path deploy it points at the domain root
             rather than at this site.
           */}
-          <a href={siteUrl('/')} className="text-[#0062cc] underline">
+          <a href={siteUrl('/')} className="break-all text-[#0062cc] underline">
             {siteUrl('/')}
           </a>
         </li>
