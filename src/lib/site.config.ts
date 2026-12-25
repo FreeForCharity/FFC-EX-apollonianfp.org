@@ -214,9 +214,8 @@ export const siteConfig: SiteConfig = {
     'Apollonia Foundation assists in increasing public awareness about, and prevention of, domestic violence, and in providing supportive services for victims of domestic violence and their dependents.',
   shortDescription:
     'Increasing public awareness and prevention of domestic violence, and supporting victims and their dependents.',
-  // No custom domain yet (public/CNAME absent), so the site is served from
-  // the GitHub Pages project URL.
-  url: 'https://freeforcharity.github.io',
+  // Must match public/CNAME.
+  url: 'https://apollonianfp.org',
   twitterHandle: '',
   contactEmail: '',
   keywords: [
