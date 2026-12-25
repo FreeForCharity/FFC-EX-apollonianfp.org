@@ -76,8 +76,8 @@ describe('not-found page (app/not-found.tsx)', () => {
     const { container } = render(<NotFound />)
 
     if (isPending('email')) {
-      // No address yet: the placeholder, and no empty mailto: link.
-      expect(screen.getByText(PENDING_TEXT, { exact: false }).closest('a')).toBeNull()
+      // No address yet: no placeholder for visitors to read, and no empty mailto: link.
+      expect(screen.queryByText(PENDING_TEXT, { exact: false })).toBeNull()
       expect(container.querySelector('a[href^="mailto:"]')).toBeNull()
       return
     }
