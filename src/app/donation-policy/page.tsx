@@ -3,7 +3,6 @@ import type { Metadata } from 'next'
 import { siteConfig } from '@/lib/site.config'
 import { pageMetadata } from '@/lib/pageMetadata'
 import ContactDetails from '@/components/policy/ContactDetails'
-import ContactEmail from '@/components/policy/ContactEmail'
 
 // The date this text last changed in substance. It merged the template's two
 // donation policies into this one (FFC footer standard: one donation policy per
@@ -16,7 +15,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/donation-policy',
 })
 
-const h2 = 'font-[var(--font-faustina)] text-[32px] leading-[40px] mt-8 mb-4'
+const h2 = 'font-[var(--font-faustina)] text-[26px] leading-tight mt-8 mb-4'
 
 /**
  * The site's ONE donation policy, always about the site's own organization.
@@ -39,9 +38,9 @@ export default function DonationPolicy() {
   const einClause = ein ? ` (EIN: ${ein})` : ''
 
   return (
-    <main id="main-content" className="ffc-container py-16">
+    <main id="main-content" className="ffc-container pt-[120px] pb-16">
       <div className="max-w-4xl mx-auto">
-        <h1 className="font-[var(--font-faustina)] text-[48px] leading-[60px] mb-8">
+        <h1 className="font-[var(--font-faustina)] text-[36px] md:text-[44px] leading-tight mb-6">
           {name} Donation Policy
         </h1>
 
@@ -90,19 +89,17 @@ export default function DonationPolicy() {
 
           <h2 className={h2}>Receipts and Acknowledgment</h2>
           <p>
-            Donations are processed securely through our payment partners. You will receive a
-            {taxExempt ? ' receipt for tax purposes' : ' receipt'} by email after your donation is
-            processed; gifts made by mail or in person are acknowledged in writing. Please keep your
-            receipt with your records. If you do not receive one, or need a copy, contact us.
+            You will receive a {taxExempt ? 'receipt for tax purposes' : 'receipt'} for your gift in
+            writing. Please keep it with your records. If you do not receive one, or need a copy,
+            contact us.
           </p>
 
           <h2 className={h2}>Refunds</h2>
           <p>
             Donations are generally non-refundable. Refund requests, for example for a donation made
-            in error, may be granted at the discretion of {name}; contact us at{' '}
-            <ContactEmail className="text-primary underline" />. An approved refund is returned to
-            the original payment method, and any receipt issued for the refunded amount no longer
-            applies.
+            in error, may be granted at the discretion of {name}; use the contact details below. An
+            approved refund is returned to the original payment method, and any receipt issued for
+            the refunded amount no longer applies.
           </p>
 
           <h2 className={h2}>Donor Recognition</h2>
@@ -115,8 +112,8 @@ export default function DonationPolicy() {
           <p>
             Information you give us when you donate is used to process and acknowledge your gift and
             to keep the records the law requires. It is stored securely and is not shared with third
-            parties except the payment partners that process your donation, or as required by law.
-            Our <Link href="/privacy-policy">Privacy Policy</Link> explains how we handle personal
+            parties except as required by law. Our{' '}
+            <Link href="/privacy-policy">Privacy Policy</Link> explains how we handle personal
             information.
           </p>
 

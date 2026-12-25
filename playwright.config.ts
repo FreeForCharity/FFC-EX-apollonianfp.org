@@ -57,6 +57,7 @@ export default defineConfig({
     'google-tag-manager.spec.ts',
     'security-metadata.spec.ts',
     'policy-pages.spec.ts',
+    'layout.spec.ts',
   ],
   // Run tests in parallel for better performance
   fullyParallel: true,
