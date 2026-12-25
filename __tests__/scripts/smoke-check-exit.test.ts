@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { join } from 'node:path'
+import { isPending } from '../../src/lib/site.config'
 
 /**
  * The smoke check must TERMINATE. That is the whole subject of this file, and
@@ -92,7 +93,6 @@ const ROUTES: Record<string, { type: string; body: string }> = {
   '/cookie-policy': { type: 'text/html', body: policyPage('Cookie Policy') },
   '/terms-of-service': { type: 'text/html', body: policyPage('Terms of Service') },
   '/donation-policy': { type: 'text/html', body: policyPage('Donation Policy') },
-  '/free-for-charity-donation-policy': { type: 'text/html', body: policyPage('Donation Policy') },
   '/security-acknowledgements': {
     type: 'text/html',
     body: policyPage('Security Acknowledgements'),
@@ -160,6 +160,9 @@ const failuresRemaining = new Map<string, number>()
  */
 let serveBrokenHome = false
 
+/** Serve a security.txt with no Contact: line (see the Contact test below). */
+let serveNoContact = false
+
 function startKeepAliveServer(): Promise<Server> {
   const server = createServer((req, res) => {
     const path = (req.url ?? '/').split('?')[0]
@@ -188,6 +191,13 @@ function startKeepAliveServer(): Promise<Server> {
         'Keep-Alive': 'timeout=120',
       })
       res.end('<!doctype html><html><body>nothing this script looks for</body></html>')
+      return
+    }
+
+    if (serveNoContact && path === '/.well-known/security.txt') {
+      res.writeHead(200, { 'Content-Type': 'text/plain', Connection: 'keep-alive' })
+      res.end(`Expires: ${EXPIRES}
+`)
       return
     }
 
@@ -358,6 +368,26 @@ describe('smoke-check process exit', () => {
       expect(outcome.stderr).toContain('Failures:')
       // Not merely the heading: the list under it has to survive too.
       expect(outcome.stderr).toMatch(/\n {2}- /)
+    },
+    EXIT_BUDGET_MS + 15_000
+  )
+
+  // The Contact line is required unless the site lists 'email' in
+  // siteConfig.pending (scripts/security-contact.mjs covers that branch).
+  // Only meaningful while the site's own config has a contact email. A child
+  // site that lists 'email' in pending correctly ships no Contact line, so
+  // the test is skipped there instead of failing every charity's CI.
+  ;(isPending('email') ? it.skip : it)(
+    'fails a security.txt with no Contact: line while the email is not pending',
+    async () => {
+      serveNoContact = true
+      const outcome = await runSmokeCheck(baseUrl).finally(() => {
+        serveNoContact = false
+      })
+
+      expect(outcome.timedOut).toBe(false)
+      expect(outcome.code).toBe(1)
+      expect(outcome.stderr).toContain('security.txt has Contact:')
     },
     EXIT_BUDGET_MS + 15_000
   )

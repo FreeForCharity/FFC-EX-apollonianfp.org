@@ -75,9 +75,9 @@ describe('not-found page (app/not-found.tsx)', () => {
   it('exposes the configured contact email as a mailto link', () => {
     const { container } = render(<NotFound />)
 
+    // A pending email is empty: the placeholder shows, and no empty mailto: link.
     if (isPending('email')) {
-      // No address yet: no placeholder for visitors to read, and no empty mailto: link.
-      expect(screen.queryByText(PENDING_TEXT, { exact: false })).toBeNull()
+      expect(screen.getByText(PENDING_TEXT).closest('a')).toBeNull()
       expect(container.querySelector('a[href^="mailto:"]')).toBeNull()
       return
     }

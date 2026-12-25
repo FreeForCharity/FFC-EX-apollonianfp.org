@@ -3,8 +3,8 @@
 
 :root {
   /* Brand tokens */
-  --ffc-primary: #2a6682;
-  --ffc-accent: #f58629;
+  --ffc-primary: #691488;
+  --ffc-accent: #a32c85;
   --ffc-yellow: #f5c045;
   --ffc-black: #000000;
   --ffc-white: #ffffff;
@@ -14,9 +14,14 @@
   --ffc-radius-xl: 20px;
 }
 
-html,
-body {
-  scroll-behavior: smooth !important;
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 60px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 @theme inline {
@@ -37,9 +42,14 @@ body {
 }
 
 body {
-  font-family: var(--font-faustina), serif !important;
+  font-family: var(--font-lato), sans-serif !important;
   background: var(--color-paper);
   color: var(--color-ink);
+}
+#main-content h1,
+#main-content h2,
+.heading {
+  font-family: var(--font-faustina), serif;
 }
 #header {
   font-family: var(--font-open-sans), sans-serif !important;
@@ -188,7 +198,7 @@ body {
   color: #000000;
   border-radius: 0.375rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-  outline: 2px solid #2a6682;
+  outline: 2px solid #691488;
   outline-offset: 2px;
   text-decoration: underline;
 }

@@ -21,8 +21,8 @@
  * handling and a `canonicalPath()` helper for the `trailingSlash` policy
  * (neither is part of the shared shape).
  *
- * After editing, run `npm run check:drift` to verify nothing here drifts
- * away from FFC best practices, and `npm run check:rebrand` for a checklist
+ * After editing, run `pnpm run check:drift` to verify nothing here drifts
+ * away from FFC best practices, and `pnpm run check:rebrand` for a checklist
  * of template defaults you still need to replace.
  */
 
@@ -48,7 +48,7 @@ export type SiteAddress = {
  * its place (plain text, never a link), so a gap in the FFC footer standard is
  * a call to action on the page rather than a silent omission. The field's own
  * value must stay empty while it is pending, so no placeholder or borrowed
- * value (e.g. the template's own sample details) can ship behind it.
+ * value (e.g. the template's own details) can ship behind it.
  *
  * An empty value that is NOT listed here keeps its plain meaning: the charity
  * has none (e.g. no public phone). `taxStatusLabel` is deliberately not a
@@ -152,13 +152,24 @@ export type SiteConfig = {
   /** Physical office addresses shown in the footer contact column. */
   addresses: readonly SiteAddress[]
   /**
-   * GuideStar / Candid transparency profile links shown in the footer. Each is
-   * a transparency claim, so the seal renders only when `profileUrl` is set and
-   * the direct-link button only when `directProfileUrl` is set. Leave both ''
-   * until the charity has its own Candid profile (never copy another
-   * organization's), and list 'guidestar' in `pending` if one is coming.
+   * The charity's own state, as its law is named on the Terms page: 'State of
+   * Ohio', 'Commonwealth of Pennsylvania'. Leave it empty until it is known:
+   * the page then says "the state where the organization is established"
+   * rather than naming a wrong one.
    */
-  guidestar: { profileUrl: string; directProfileUrl: string }
+  governingState: string
+  /**
+   * Candid (GuideStar) transparency seal and profile links shown in the footer.
+   * `sealUrl` is Candid's live seal widget for the charity's own Candid
+   * organization id, so the seal always shows the current year's level
+   * instead of a static image that goes stale. Each is a transparency
+   * claim, so the seal renders only when
+   * `profileUrl` is set and the direct-link button only when `directProfileUrl`
+   * is set. Leave all three '' until the charity has its own Candid profile
+   * (never copy another organization's), and list 'guidestar' in `pending` if
+   * one is coming.
+   */
+  guidestar: { sealUrl: string; profileUrl: string; directProfileUrl: string }
   /**
    * Tax-status clause appended to the footer copyright line, e.g.
    * 'a US 501c3 Non Profit'. It is a legal claim, so it must be true: an
@@ -184,21 +195,19 @@ export type SiteConfig = {
   parentOrg?: { name: string; url: string; hubUrl: string }
   /**
    * Footer-standard fields still awaiting the charity. See `PendingField`.
-   * Omit (or leave empty) once every field is supplied. This template's own
-   * config sets none: the template's own organization has all of its details.
+   * Omit (or leave empty) once every field is supplied.
    */
   pending?: readonly PendingField[]
 }
 
 export const siteConfig: SiteConfig = {
-  // The charity's own site (apollonianfp.org, Wayback 2025-04-10) headed its
-  // home page "Apollonia Foundation" and "Voice of Victims, Home for Advocates".
+  // Name, tagline, mission and services come from the charity's own WordPress
+  // site (apollonianfp.org), kept in this repository's history at f23feb3.
   name: 'Apollonia Foundation',
   tagline: 'Voice of Victims, Home for Advocates',
   mission:
     'We assist in increasing public awareness about, and prevention of, domestic violence. We also assist in providing supportive services for victims of domestic violence and their dependents.',
-  // Empty = the footer's Donate / Volunteer links email contactEmail instead
-  // (plain text while no email is configured). Both are listed in `pending`.
+  // Both listed in `pending`: the old site's donation form was a test form.
   donationUrl: '',
   volunteerUrl: '',
   description:
@@ -209,44 +218,38 @@ export const siteConfig: SiteConfig = {
   // the GitHub Pages project URL.
   url: 'https://freeforcharity.github.io',
   twitterHandle: '',
-  // Listed in `pending`: the charity has not published a contact email.
   contactEmail: '',
-  keywords: ['Apollonia Foundation', 'domestic violence', 'victim advocacy', 'nonprofit'],
+  keywords: [
+    'Apollonia Foundation',
+    'domestic violence',
+    'victim advocacy',
+    'Marietta Georgia',
+    'nonprofit',
+  ],
   themeColor: '#ffffff',
   vulnerabilityDisclosurePath: '/vulnerability-disclosure-policy',
   social: [],
-  // Listed in `pending`: IRS records match this name, but the charity has not
-  // published or confirmed its EIN.
-  ein: '',
+  // IRS record: "Apollonia Foundation NFP", Marietta GA, 501(c)(3).
+  ein: '82-2166896',
   phone: { display: '', tel: '' },
-  addresses: [],
-  // No tax-status claim until the charity's IRS record is confirmed.
-  taxStatusLabel: '',
-  guidestar: {
-    profileUrl: '',
-    directProfileUrl: '',
-  },
+  // City and state only. Add a street address only when the charity asks.
+  addresses: [
+    {
+      label: 'Location',
+      lines: ['Marietta, Georgia'],
+      mapUrl: 'https://www.google.com/maps/search/?api=1&query=Marietta+Georgia',
+    },
+  ],
+  governingState: 'State of Georgia',
+  taxStatusLabel: 'a US 501(c)(3) nonprofit',
+  guidestar: { sealUrl: '', profileUrl: '', directProfileUrl: '' },
   supportedBy: {
     name: 'Free For Charity',
     url: 'https://freeforcharity.org',
     hubUrl: 'https://freeforcharity.org/hub/',
   },
-  // Footer-standard fields still awaiting the charity; each renders a visible
-  // 'awaiting information' placeholder until it is filled in.
-  pending: [
-    'email',
-    'donationUrl',
-    'volunteerUrl',
-    'ein',
-    'phone',
-    'address',
-    'guidestar',
-    'social',
-    'team',
-  ],
-  // parentOrg is intentionally unset: this template is for standalone
-  // charities by default. Set it only for a genuine "a project of"
-  // fiscal-sponsorship relationship.
+  // Each renders a visible "awaiting information" note until it is filled in.
+  pending: ['email', 'phone', 'donationUrl', 'volunteerUrl', 'guidestar', 'social', 'team'],
 }
 
 function configuredBasePath(): string {
@@ -379,13 +382,11 @@ export function mailtoHref(subject?: string): string {
  * A configured https URL, or a `mailto:` to `contactEmail` with `subject`.
  * Anything that is not an https URL (including a `javascript:` value) falls
  * back to the email, so a bad config can never ship a dangerous or dead link.
- * With no email either (e.g. while `email` is pending) there is nowhere real
- * to send the visitor, so this returns '' and the caller renders plain text
- * instead of a `mailto:` link with no recipient.
  */
 function linkOrEmail(url: string, subject: string): string {
   const trimmed = url.trim()
   if (/^https:\/\/\S+$/i.test(trimmed)) return trimmed
+  // No email either: nowhere real to send the visitor, so callers render text.
   if (!siteConfig.contactEmail.trim()) return ''
   return mailtoHref(subject)
 }
@@ -395,12 +396,28 @@ export function isPending(field: PendingField): boolean {
   return siteConfig.pending?.includes(field) ?? false
 }
 
-/** Footer Donate link: `donationUrl`, else an email to the charity, else ''. */
+/** Footer Donate link: `donationUrl`, else an email to the charity. */
 export function donateHref(): string {
   return linkOrEmail(siteConfig.donationUrl, `Donating to ${siteConfig.name}`)
 }
 
-/** Footer Volunteer link: `volunteerUrl`, else an email to the charity, else ''. */
+/** Footer Volunteer link: `volunteerUrl`, else an email to the charity. */
 export function volunteerHref(): string {
   return linkOrEmail(siteConfig.volunteerUrl, `Volunteering with ${siteConfig.name}`)
+}
+
+/**
+ * Footer "verify our 501(c)(3) status" link: the charity's own record on
+ * ProPublica's Nonprofit Explorer, which republishes the IRS exempt-organization
+ * data for that EIN. Derived from `ein`, so it always points at this charity's
+ * own record. It backs the 501(c)(3) claim, so it is returned only when the
+ * site makes that claim (`taxStatusLabel` set) and has a real 9-digit EIN;
+ * otherwise ''. The Candid seal stays separate: it shows only when the
+ * charity has its own Candid profile.
+ */
+export function irsStatusHref(): string {
+  if (!siteConfig.taxStatusLabel.trim() || isPending('ein')) return ''
+  const digits = siteConfig.ein.replace(/\D/g, '')
+  if (digits.length !== 9) return ''
+  return `https://projects.propublica.org/nonprofits/organizations/${digits}`
 }
