@@ -21,8 +21,8 @@ export default function NotFound() {
   return (
     <main id="main-content" className="pt-[130px] pb-[54px]">
       <div className="py-[27px] w-[90%] md:w-[80%] mx-auto">
-        <div className="lato-font border-t-[5px] border-[#0073e6] pt-[25px]">
-          <p className="text-[14px] font-[700] tracking-[2px] text-[#0073e6] uppercase mb-[10px]">
+        <div className="lato-font border-t-[5px] border-[#691488] pt-[25px]">
+          <p className="text-[14px] font-[700] tracking-[2px] text-[#691488] uppercase mb-[10px]">
             Error 404
           </p>
           <h1 className="text-[30px] leading-[34px] font-[700] text-[#333] mt-[20px] mb-[25px]">
@@ -41,15 +41,23 @@ export default function NotFound() {
             <li className="text-[#666] font-[500]">
               <Link
                 href="/"
-                className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+                className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
               >
                 Home page
               </Link>
             </li>
             <li className="text-[#666] font-[500]">
               <Link
+                href="/#help"
+                className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+              >
+                Get help now
+              </Link>
+            </li>
+            <li className="text-[#666] font-[500]">
+              <Link
                 href="/privacy-policy"
-                className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+                className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
               >
                 Privacy Policy
               </Link>
@@ -57,7 +65,7 @@ export default function NotFound() {
             <li className="text-[#666] font-[500]">
               <Link
                 href="/terms-of-service"
-                className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+                className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
               >
                 Terms of Service
               </Link>
@@ -69,12 +77,17 @@ export default function NotFound() {
               Think this page should exist? Let us know through our{' '}
               <Link
                 href={siteConfig.vulnerabilityDisclosurePath}
-                className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all"
+                className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all"
               >
                 Vulnerability Disclosure Policy
               </Link>{' '}
-              contact route, or email{' '}
-              <ContactEmail className="text-[#005BB7] font-[700] underline decoration-dotted hover:decoration-solid transition-all" />
+              contact route
+              {siteConfig.contactEmail.trim() && (
+                <>
+                  , or email{' '}
+                  <ContactEmail className="text-primary font-[700] underline decoration-dotted hover:decoration-solid transition-all" />
+                </>
+              )}
               .
             </p>
           </div>

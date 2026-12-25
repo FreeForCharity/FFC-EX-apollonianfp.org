@@ -57,6 +57,7 @@ export default defineConfig({
     'google-tag-manager.spec.ts',
     'security-metadata.spec.ts',
     'policy-pages.spec.ts',
+    'layout.spec.ts',
   ],
   // Run tests in parallel for better performance
   fullyParallel: true,
@@ -67,7 +68,8 @@ export default defineConfig({
   // Use more workers for better performance (1 in CI for stability, 4 locally for speed)
   workers: process.env.CI ? 1 : 4,
   // Reporter to use
-  reporter: 'html',
+  // On CI, also write each failure onto the check so it can be read without the report.
+  reporter: process.env.CI ? [['github'], ['html']] : 'html',
 
   use: {
     // Base URL for tests

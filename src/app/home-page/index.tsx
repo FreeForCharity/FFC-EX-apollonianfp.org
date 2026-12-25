@@ -49,7 +49,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <a
                 href="#help"
-                className="rounded-md bg-primary px-6 py-3 text-[17px] font-[700] text-white hover:bg-[#4f0f68]"
+                className="rounded-md border-2 border-primary bg-primary px-6 py-3 text-[17px] font-[700] text-white hover:bg-[#4f0f68]"
               >
                 Get help now
               </a>
@@ -66,7 +66,7 @@ export default function HomePage() {
             alt="Apollonia Foundation: Silent No More"
             width={710}
             height={960}
-            className="order-1 mx-auto h-auto w-[190px] md:order-2 md:w-[330px]"
+            className="order-1 mx-auto h-auto w-[160px] md:order-2 md:w-[330px]"
           />
         </div>
       </section>
@@ -175,8 +175,9 @@ export default function HomePage() {
           <div>
             <h2 className={h2}>A registered nonprofit</h2>
             <p className="mt-6 text-[18px] leading-relaxed text-gray-800">
-              {siteConfig.name} is a 501(c)(3) nonprofit. Its EIN is {siteConfig.ein}, and the IRS
-              lists donations to it as tax-deductible.
+              {siteConfig.name} is a 501(c)(3) nonprofit. Its EIN is{' '}
+              <span className="whitespace-nowrap">{siteConfig.ein}</span>, and the IRS lists
+              donations to it as tax-deductible.
             </p>
             <p className="mt-4 text-[18px]">
               <a
